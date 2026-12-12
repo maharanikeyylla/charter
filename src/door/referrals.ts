@@ -64,11 +64,16 @@ export class ReferralStore {
     for (const [h, a] of Object.entries(j.homes ?? {})) this.homes.set(h, a);
   }
 
-  accrue(address: string, micro: bigint, at: number): void {
+  /**
+   * Accrues the earner's share of one settled tick. `hours` counts the paid time, not
+   * the tick: a tick on an `intervalSeconds` lease is `intervalSeconds / 3600` hours,
+   * so a 30-minute lease accrues half an hour per tick. No interval is an hourly tick.
+   */
+  accrue(address: string, micro: bigint, at: number, intervalSeconds = 3600): void {
     const a = address.toLowerCase();
     const r = this.referrers.get(a) ?? { earned: 0n, paid: 0n, hours: 0 };
     if (r.earned === r.paid) delete r.owedSince;
-    r.hours += 1;
+    r.hours += intervalSeconds / 3600;
     r.earned += micro;
     if (r.earned > r.paid && r.owedSince === undefined) r.owedSince = at;
     this.referrers.set(a, r);

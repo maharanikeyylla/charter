@@ -84,6 +84,25 @@ test('store: hold on an address never seen creates a held record with nothing ow
   assert.equal(s.get('0x' + '99'.repeat(20)), undefined);
 });
 
+test('store: accrue counts the interval in hours, not the tick', () => {
+  const s = new ReferralStore(file());
+  // Two 30-minute ticks are one paid hour, not two.
+  s.accrue(R, 700n, 1_000, 1800);
+  s.accrue(R, 700n, 2_000, 1800);
+  assert.equal(s.get(R)?.hours, 1);
+  // Four 15-minute ticks are one paid hour.
+  s.accrue(R, 700n, 3_000, 900);
+  s.accrue(R, 700n, 4_000, 900);
+  s.accrue(R, 700n, 5_000, 900);
+  s.accrue(R, 700n, 6_000, 900);
+  assert.equal(s.get(R)?.hours, 2);
+  // A two-hour tick is two paid hours; no interval is an hourly tick, as before.
+  s.accrue(R, 700n, 7_000, 7200);
+  assert.equal(s.get(R)?.hours, 4);
+  s.accrue(R, 700n, 8_000);
+  assert.equal(s.get(R)?.hours, 5);
+});
+
 test('store: bindHome keeps the first; setHome replaces and unbinds', () => {
   const s = new ReferralStore(file());
   const other = '0x' + 'cd'.repeat(20);
